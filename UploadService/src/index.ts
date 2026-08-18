@@ -5,6 +5,13 @@ import { generate } from './utils/generate.js';
 import { simpleGit } from 'simple-git';
 import { fileURLToPath } from 'url';
 import { getAllFiles } from './utils/file.js';
+import { uploadFile } from "./services/aws.js";
+import { createClient } from "redis";
+const publisher = createClient();
+publisher.connect();
+
+const subscriber = createClient();
+subscriber.connect();
 
 const app = express();
 const port = 3000;
@@ -44,6 +51,17 @@ app.post('/deploy', async (req, res) => {
     //so all the files are manually stored in files and after that each file is uploaded separately
     const files=getAllFiles(path.join(__dirname, 'output', id))
     console.log(files);
+    files.forEach(async file => {
+        await uploadFile(file.slice(__dirname.length + 1), file);
+    })
+
+
+    await new Promise((resolve) => setTimeout(resolve, 5000))
+    publisher.lPush("build-queue", id);
+    // INSERT => SQL
+    // .create => 
+    publisher.hSet("status", id, "uploaded");
+
     
     res.json({
             success: true,
