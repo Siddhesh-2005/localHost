@@ -58,8 +58,7 @@ app.post('/deploy', async (req, res) => {
 
     await new Promise((resolve) => setTimeout(resolve, 5000))
     publisher.lPush("build-queue", id);
-    // INSERT => SQL
-    // .create => 
+ 
     publisher.hSet("status", id, "uploaded");
 
     
